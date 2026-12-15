@@ -29,7 +29,6 @@ set DB_HOST=localhost
 set DB_PORT=5432
 set DB_NAME=library_db
 set DB_USER=postgres
-set DB_PASSWORD=20060201
 
 REM Check if psql command is available
 where psql >nul 2>&1
@@ -40,8 +39,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM Set PGPASSWORD environment variable
-set PGPASSWORD=%DB_PASSWORD%
 
 echo [INFO] Checking data before reset...
 psql -h %DB_HOST% -p %DB_PORT% -U %DB_USER% -d %DB_NAME% -P pager=off -f "%~dp0database\check_before_reset.sql"
@@ -92,8 +89,6 @@ echo - huang: 30 borrow records, fine: 36.00 yuan
 echo - wen: 35 borrow records, fine: 37.00 yuan
 echo.
 
-REM Clear password environment variable
-set PGPASSWORD=
 
 echo [Step 3/3] Verifying results...
 psql -h %DB_HOST% -p %DB_PORT% -U %DB_USER% -d %DB_NAME% -P pager=off -c "SELECT COUNT(*) as total_users, COUNT(*) FILTER (WHERE username IN ('admin', 'huang', 'wen')) as preserved, COUNT(*) FILTER (WHERE username LIKE 'user%%') as new_users FROM users;"

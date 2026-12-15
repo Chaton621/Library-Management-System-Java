@@ -19,7 +19,6 @@ public class DataSourceProvider {
     
     private static final String DEFAULT_URL = "jdbc:postgresql://localhost:5432/library_db";
     private static final String DEFAULT_USERNAME = "postgres";
-    private static final String DEFAULT_PASSWORD = "postgres";
     private static final int DEFAULT_MIN_POOL_SIZE = 5;
     private static final int DEFAULT_MAX_POOL_SIZE = 20;
     private static final long DEFAULT_CONNECTION_TIMEOUT = 30000;
@@ -47,9 +46,13 @@ public class DataSourceProvider {
         HikariConfig config = new HikariConfig();
         Properties props = loadProperties();
         
-        String url = props.getProperty("db.url", DEFAULT_URL);
-        String username = props.getProperty("db.username", DEFAULT_USERNAME);
-        String password = props.getProperty("db.password", DEFAULT_PASSWORD);
+        String url = System.getenv().getOrDefault("LIBRARY_DB_URL", props.getProperty("db.url", DEFAULT_URL));
+        String username = System.getenv().getOrDefault("LIBRARY_DB_USER",
+                props.getProperty("db.username", DEFAULT_USERNAME));
+        String password = System.getenv().getOrDefault("LIBRARY_DB_PASSWORD", props.getProperty("db.password"));
+        if (password == null || password.isEmpty()) {
+            throw new IllegalStateException("Set LIBRARY_DB_PASSWORD before starting the server.");
+        }
         
         config.setJdbcUrl(url);
         config.setUsername(username);

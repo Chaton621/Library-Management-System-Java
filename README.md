@@ -46,31 +46,21 @@ psql -U postgres -d library_db -f database/import_demo_data.sql
 
 ### 2. Configuration
 
-Edit `server/src/main/resources/application.properties` to configure database connection:
+Set `LIBRARY_DB_PASSWORD` in the terminal that will start the server. Optionally set `LIBRARY_DB_USER` and `LIBRARY_DB_URL` to override the default user (`postgres`) and JDBC URL (`jdbc:postgresql://localhost:5432/library_db`). In PowerShell:
 
-```properties
-# Database Configuration
-db.url=jdbc:postgresql://localhost:5432/library_db
-db.username=postgres
-db.password=your_password
-db.pool.size.minimum=5
-db.pool.size.maximum=20
-
-# Server Configuration
-server.port=9090
-server.threadPoolSize=20
+```powershell
+$env:LIBRARY_DB_PASSWORD = Read-Host "PostgreSQL password" -MaskInput
 ```
 
-### 3. Build Project
+`application.properties` supplies the connection pool settings. Keep database credentials in the local environment.
+
+### 3. Build and install the Maven modules
 
 ```bash
-mvn clean compile
+mvn clean install
 ```
 
-Or use the provided batch script (Windows):
-```bash
-完整部署.bat
-```
+Run the command at the repository root so the shared `common` module is available when starting the server and client separately.
 
 ## Usage
 
@@ -86,12 +76,7 @@ start-server.bat
 mvn -pl server compile exec:java -Dexec.mainClass="com.library.server.ServerMain" -Dexec.args="9090"
 ```
 
-**Option 3: Using command line arguments**
-```bash
-java -cp target/classes com.library.server.ServerMain [port] [threadPoolSize]
-```
-
-The server will start on port 9090 by default (or the port specified in `application.properties`).
+The server listens on port 9090 by default. The launch command can pass a different port as its first argument.
 
 ### Starting the Client
 
@@ -264,7 +249,7 @@ mvn test
 netstat -ano | findstr :9090
 ```
 
-2. Verify database connection settings in `application.properties`
+2. Verify the database environment variables in the server terminal
 
 3. Ensure PostgreSQL is running and database exists
 
@@ -277,7 +262,7 @@ netstat -ano | findstr :9090
 ### Database connection errors
 
 1. Verify PostgreSQL is running
-2. Check database credentials in `application.properties`
+2. Check `LIBRARY_DB_PASSWORD` and, if required, `LIBRARY_DB_USER` and `LIBRARY_DB_URL`
 3. Ensure database `library_db` exists
 4. Verify user has proper permissions
 
