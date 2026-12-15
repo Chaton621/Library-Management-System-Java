@@ -29,48 +29,35 @@ A comprehensive library management system built with Java, featuring a JavaFX de
 CREATE DATABASE library_db;
 ```
 
-2. Execute the database schema:
+2. Initialize the empty database with `psql`. The bootstrap script loads the base schema and the migrations for fines, rate tiers, and chat:
 ```bash
-psql -U postgres -d library_db -f database/schema.sql
+psql -U postgres -d library_db -f database/bootstrap.sql
 ```
 
-3. Initialize admin user (optional):
-```bash
-psql -U postgres -d library_db -f database/init_admin.sql
-```
-
-4. Import demo data (optional):
+3. Import demo data (optional):
 ```bash
 psql -U postgres -d library_db -f database/import_demo_data.sql
 ```
 
 ### 2. Configuration
 
-Edit `server/src/main/resources/application.properties` to configure database connection:
+Set `LIBRARY_DB_PASSWORD` in the terminal that will start the server. Optionally set `LIBRARY_DB_USER` and `LIBRARY_DB_URL` to override the default user (`postgres`) and JDBC URL (`jdbc:postgresql://localhost:5432/library_db`). In PowerShell:
 
-```properties
-# Database Configuration
-db.url=jdbc:postgresql://localhost:5432/library_db
-db.username=postgres
-db.password=your_password
-db.pool.size.minimum=5
-db.pool.size.maximum=20
-
-# Server Configuration
-server.port=9090
-server.threadPoolSize=20
+```powershell
+$dbPassword = Read-Host "PostgreSQL password" -AsSecureString
+$env:LIBRARY_DB_PASSWORD = [System.Net.NetworkCredential]::new("", $dbPassword).Password
 ```
 
-### 3. Build Project
+`application.properties` supplies the connection pool settings. Keep database credentials in the local environment. On the first startup, also set `LIBRARY_ADMIN_PASSWORD` to a new password for the `admin` account.
+
+### 3. Build and install the Maven modules
 
 ```bash
-mvn clean compile
+mvn clean install
 ```
 
-Or use the provided batch script (Windows):
-```bash
-完整部署.bat
-```
+Run the command at the repository root so the shared `common` module is available when starting the server and client separately.
+On Windows, `完整部署.bat` runs the same build. It expects you to initialize the database first.
 
 ## Usage
 
@@ -86,12 +73,7 @@ start-server.bat
 mvn -pl server compile exec:java -Dexec.mainClass="com.library.server.ServerMain" -Dexec.args="9090"
 ```
 
-**Option 3: Using command line arguments**
-```bash
-java -cp target/classes com.library.server.ServerMain [port] [threadPoolSize]
-```
-
-The server will start on port 9090 by default (or the port specified in `application.properties`).
+The server listens on port 9090 by default. The launch command can pass a different port as its first argument.
 
 ### Starting the Client
 
@@ -107,9 +89,7 @@ mvn -pl client compile javafx:run
 
 ### Default Accounts
 
-After running `init_admin.sql`, you can login with:
-- **Admin**: username and password as configured in the SQL script
-- **Demo Users**: Use `create_demo_users.sql` to create test accounts
+On an empty database, the server creates the `admin` account using `LIBRARY_ADMIN_PASSWORD`. Existing databases keep their current accounts. `create_demo_users.sql` is available for a disposable demo database.
 
 ### User Operations
 
@@ -150,6 +130,16 @@ library-system/
 ```
 
 ## Technical Details
+
+The JavaFX client sends a request with an operation code and payload over TCP. The server dispatches the request to a service, which reads or writes PostgreSQL through a DAO. The protocol models and JSON utilities live in the shared Maven module.
+
+```text
+JavaFX views → SocketClient → Request/Response (common)
+                                     ↕ TCP
+                               ClientHandler → RequestDispatcher
+                                                      ↓
+                                               Service → DAO → PostgreSQL
+```
 
 ### Architecture
 
@@ -264,7 +254,7 @@ mvn test
 netstat -ano | findstr :9090
 ```
 
-2. Verify database connection settings in `application.properties`
+2. Verify the database environment variables in the server terminal
 
 3. Ensure PostgreSQL is running and database exists
 
@@ -277,7 +267,7 @@ netstat -ano | findstr :9090
 ### Database connection errors
 
 1. Verify PostgreSQL is running
-2. Check database credentials in `application.properties`
+2. Check `LIBRARY_DB_PASSWORD` and, if required, `LIBRARY_DB_USER` and `LIBRARY_DB_URL`
 3. Ensure database `library_db` exists
 4. Verify user has proper permissions
 
@@ -290,7 +280,7 @@ The project uses UTF-8 encoding. If you encounter encoding problems:
 
 ## License
 
-This project is for educational purposes.
+The project's original code and documentation are available under the [MIT License](LICENSE). Third-party media and dependencies retain their own terms.
 
 ## Contributing
 
